@@ -1,0 +1,40 @@
+const deco = '"Limelight",serif',
+  modern = '"Josefin Sans",sans-serif',
+  classic = '"Bodoni Moda",serif';
+export const themes = [
+  ["mirror", "#123f35", "#c6a04b", "#f3dfb6", "oval", classic, "4vw", "double"],
+  [
+    "lipstick",
+    "#a6192d",
+    "#e6a4a4",
+    "#fff0cf",
+    "slash",
+    modern,
+    "6vw",
+    "solid",
+  ],
+  ["perfume", "#18278a", "#f3ba32", "#f5e3b5", "rays", deco, "3vw", "double"],
+  ["comb", "#51366d", "#b9a1cb", "#f1e2c8", "waves", classic, "5vw", "solid"],
+  ["key", "#101d3d", "#b89145", "#f5e3be", "door", deco, "4vw", "double"],
+  [
+    "scissors",
+    "#692334",
+    "#ce7950",
+    "#ffe4b4",
+    "cross",
+    modern,
+    "7vw",
+    "solid",
+  ],
+].map(([art, bg, accent, ink, layout, font, gap, line]) => ({
+  art,
+  layout,
+  style: {
+    "--bg": bg,
+    "--accent": accent,
+    "--ink": ink,
+    "--font": font,
+    "--gap": gap,
+    "--line": line,
+  },
+}));
