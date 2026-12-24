@@ -4,6 +4,7 @@ import "@fontsource/limelight/latin.css";
 import "@fontsource/bodoni-moda/latin-400-italic.css";
 import "@fontsource/bodoni-moda/latin-700.css";
 import "@fontsource/josefin-sans/latin-600.css";
+import "@fontsource/josefin-sans/latin-600-italic.css";
 import { objects, monthly } from "./data";
 import { themes } from "./themes";
 import { Moon, Portrait, ObjectArt, Mandala, range } from "./art";
@@ -237,13 +238,15 @@ function Reading({ i, page }: { i: number; page: string }) {
           </div>
         </article>
       </div>
-      <a className="underline underline-offset-8" href="#collection">
-        コレクションへ
-      </a>
-      　 ✦ 　
-      <a className="underline underline-offset-8" href="#discover">
-        診断する
-      </a>
+      <div className="back">
+        <a className="underline underline-offset-8" href="#collection">
+          コレクションへ
+        </a>
+        <span aria-hidden="true">✦</span>
+        <a className="underline underline-offset-8" href="#discover">
+          診断する
+        </a>
+      </div>
     </section>
   );
 }

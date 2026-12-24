@@ -94,7 +94,7 @@ footer {
   position: relative;
   z-index: 4;
   height: 80px;
-  border-bottom: 4px double var(--gold);
+  border-bottom: 6px solid var(--red);
 }
 .brand {
   font: 30px var(--display);
@@ -294,7 +294,7 @@ h2 {
 .reading,
 .info {
   padding: clamp(46px, 5vw, 90px) 6%;
-  border-top: 5px double var(--gold);
+  border-top: 10px solid var(--red);
 }
 .catalog.preview {
   padding-top: 3.5vw;
@@ -359,7 +359,7 @@ h2 {
 }
 footer {
   font-size: 12px;
-  border-top: 1px solid var(--gold);
+  border-top: 6px solid var(--red);
   border-bottom: 0;
 }
 .full,
@@ -381,7 +381,7 @@ form {
   padding: 35px 8px;
   margin: auto;
   max-width: 620px;
-  border-block: 4px double var(--gold);
+  border-block: 6px solid var(--red);
 }
 legend {
   margin: auto auto 20px;
@@ -491,8 +491,8 @@ form .cta:hover,
   border: none;
 }
 .slash h1 {
-  font-weight: bold;
-  transform: skew(-10deg);
+  font-weight: 600;
+  font-style: italic;
 }
 .rays .plate {
   border-radius: 50%;
@@ -523,6 +523,11 @@ form .cta:hover,
     var(--accent) 0 90deg,
     #241923 90deg 180deg
   );
+}
+.back {
+  display: flex;
+  justify-content: center;
+  gap: 1.5em;
 }
 .tip {
   border-top: 1px solid var(--accent);
@@ -695,6 +700,11 @@ form .cta:hover,
   .discover:after {
     inset: 9px;
     outline-offset: 2px;
+  }
+  .cta {
+    font-size: 14px;
+    gap: 0.9em;
+    padding-inline: 1.2em;
   }
   .catalog.preview {
     padding-top: 35px;
