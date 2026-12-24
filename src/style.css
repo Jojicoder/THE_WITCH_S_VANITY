@@ -37,13 +37,13 @@
   pointer-events: none;
   background: var(--cream);
   mask: url("./ink-wear.svg") repeat;
-  opacity: 0.34;
+  opacity: 0.23;
 }
 .portrait::after {
-  opacity: 0.69;
+  opacity: 0.46;
 }
 .headline h1::after {
-  opacity: 0.65;
+  opacity: 0.43;
 }
 body:after {
   content: "";
