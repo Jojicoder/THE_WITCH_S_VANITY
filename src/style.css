@@ -1,7 +1,7 @@
 @import "tailwindcss";
 :root {
   --print-tone: saturate(0.77) sepia(0.07) contrast(0.93);
-  --navy: #202939;
+  --navy: #131e36;
   --cream: #f4e6c9;
   --gold: #d5b574;
   --red: #b54330;
@@ -12,10 +12,38 @@
   font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
   text-align: center;
 }
-.portrait,
+.portrait img,
 .shelf svg,
 .wheel {
   filter: var(--print-tone);
+}
+/* Keep the blue ink intact between worn areas. */
+.headline h1,
+.catalog,
+.info,
+.reading,
+.discover {
+  position: relative;
+}
+.portrait::after,
+.headline h1::after,
+.catalog::after,
+.info::after,
+.reading::after,
+.discover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--cream);
+  mask: url("./ink-wear.svg") repeat;
+  opacity: 0.34;
+}
+.portrait::after {
+  opacity: 0.69;
+}
+.headline h1::after {
+  opacity: 0.65;
 }
 body:after {
   content: "";

@@ -13,9 +13,9 @@ export const themes = [
     "6vw",
     "solid",
   ],
-  ["perfume", "#303f78", "#deb152", "#f5e3b5", "rays", deco, "3vw", "double"],
+  ["perfume", "#18278a", "#deb152", "#f5e3b5", "rays", deco, "3vw", "double"],
   ["comb", "#554261", "#b5a3c0", "#f1e2c8", "waves", classic, "5vw", "solid"],
-  ["key", "#1c293f", "#b39660", "#f5e3be", "door", deco, "4vw", "double"],
+  ["key", "#101d3d", "#b39660", "#f5e3be", "door", deco, "4vw", "double"],
   [
     "scissors",
     "#693543",
