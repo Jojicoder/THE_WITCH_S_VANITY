@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "npm run build && node check.mjs"
+    "test": "npm run test:fortune && npm run build && node check.mjs",
+    "test:fortune": "node --test tests/fortune.test.mjs"
   },
   "dependencies": {
     "@fontsource/bodoni-moda": "^5.3.1",

@@ -30,10 +30,25 @@ try {
     await p.locator("select").last().selectOption("29");
     await p.locator("form button").click();
     await p.waitForSelector(".reading");
-    await p.locator(".links a").first().click();
+    const mine = await p.locator(".charm-link").getAttribute("href");
+    assert.equal(mine, "#result/3");
+    assert.equal(await p.locator("header nav a").count(), 4);
+    await p.getByText("今日の運勢", { exact: true }).click();
     await p.waitForSelector(".tip");
-    await p.locator(".links a").last().click();
-    await p.waitForURL("**/#monthly/*");
+    await p.getByText("今月の運勢", { exact: true }).click();
+    await p.waitForURL("**/#result/3/monthly");
+    await p.getByText("今日の装い", { exact: true }).click();
+    await p.waitForSelector(".swatches");
+    await p.goto(url + "#object/0");
+    await p.waitForSelector(".oval");
+    await p.reload();
+    await p.getByText("MY CHARM", { exact: false }).first().click();
+    await p.waitForURL("**/#result/3");
+    await p.waitForSelector(".waves");
+    assert.equal(
+      await p.locator(".charm-tabs [aria-current]").innerText(),
+      "私の魔女",
+    );
     for (const path of [
       "collection",
       "mandala",

@@ -77,10 +77,9 @@ header,
 footer,
 nav,
 .brand,
-.daily,
+.charm-link,
 .ornament,
-.cta,
-.links {
+.cta {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -102,7 +101,7 @@ footer {
   gap: 10px;
 }
 .brand svg,
-.daily span,
+.charm-link span,
 nav a:hover,
 nav a[aria-current],
 .catalog small,
@@ -124,17 +123,17 @@ nav a[aria-current]:after {
   inset: auto 0 0;
   border-top: 1px solid;
 }
-.daily {
+.charm-link {
   gap: 9px;
   border: 1px solid #c9a661;
   padding: 6px 15px;
-  font: 600 14px serif;
+  font: 600 14px var(--sans);
   letter-spacing: 0.1em;
 }
-.daily span {
-  font: 24px serif;
+.charm-link span {
+  font: 20px serif;
 }
-.daily:hover {
+.charm-link:hover {
   background: #273654;
 }
 .menu {
@@ -533,18 +532,56 @@ form .cta:hover,
   border-top: 1px solid var(--accent);
   padding: 12px 0;
 }
-.links {
-  justify-content: flex-start;
-  gap: 12px;
-  margin-top: 24px;
-}
-.links a {
+.charm-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  max-width: 680px;
+  margin: 24px auto;
+  color: var(--ink, var(--navy));
   border: 1px solid;
-  padding: 12px 18px;
+  gap: 1px;
+  background: currentColor;
 }
-.links a:hover {
-  background: var(--ink);
-  color: var(--bg);
+.charm-tabs :is(a, button) {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  background: var(--bg, var(--cream));
+  font-size: 15px;
+  letter-spacing: 0.06em;
+}
+.charm-tabs :is([aria-current], [aria-pressed="true"], :hover) {
+  background: var(--ink, var(--navy));
+  color: var(--bg, var(--cream));
+}
+.charm-tabs :focus-visible {
+  outline-offset: -4px;
+}
+.swatches,
+.swatches span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.swatches {
+  gap: 22px;
+}
+.oval .swatches {
+  justify-content: center;
+}
+.swatches i {
+  width: 28px;
+  height: 28px;
+  border: 1px solid;
+}
+@media (max-width: 600px) {
+  .charm-tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .charm-tabs :is(a, button) {
+    font-size: 14px;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   main {
@@ -574,7 +611,7 @@ form .cta:hover,
   .brand {
     font-size: 24px;
   }
-  .daily {
+  .charm-link {
     padding: 5px 9px;
   }
   .headline p {
@@ -614,7 +651,7 @@ form .cta:hover,
     font-size: 16px;
     padding: 22px 0;
   }
-  .daily {
+  .charm-link {
     margin-left: auto;
     margin-right: 12px;
   }
@@ -654,13 +691,13 @@ form .cta:hover,
   .brand svg {
     width: 28px;
   }
-  .daily {
+  .charm-link {
     font-size: 12px;
     gap: 4px;
     padding: 3px 6px;
     margin-right: 3px;
   }
-  .daily span {
+  .charm-link span {
     font-size: 20px;
   }
   .stage {
@@ -752,9 +789,7 @@ form .cta:hover,
   form {
     padding: 26px 0;
   }
-  .links a {
-    padding: 12px;
-  }
+
   footer {
     font-size: 9px;
     letter-spacing: 0.05em;
@@ -780,8 +815,7 @@ form .cta:hover,
     width: min(85%, 680px);
     text-align: center;
   }
-  .oval .ornament,
-  .oval .links {
+  .oval .ornament {
     justify-content: center;
   }
   .oval h1 {

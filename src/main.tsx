@@ -1,17 +1,21 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/limelight/latin.css";
 import "@fontsource/bodoni-moda/latin-400-italic.css";
 import "@fontsource/bodoni-moda/latin-700.css";
 import "@fontsource/josefin-sans/latin-600.css";
 import "@fontsource/josefin-sans/latin-600-italic.css";
-import { objects, monthly } from "./data";
+import { objects, monthly, outfits } from "./data";
 import { themes } from "./themes";
 import { Moon, Portrait, ObjectArt, Mandala, range } from "./art";
 import "./style.css";
+import { CharmTabs, type Section } from "./CharmTabs";
 
-const pages = ["Home", "Discover", "Collection", "Mandala", "About"];
-function Header({ page, i }: { page: string; i: number }) {
+const Preview = import.meta.env.DEV
+  ? lazy(() => import("./fortune/Preview"))
+  : null;
+const pages = ["Home", "Collection", "Mandala", "About"];
+function Header({ page, target }: { page: string; target: string | null }) {
   const [open, set] = useState(false);
   return (
     <header
@@ -43,8 +47,12 @@ function Header({ page, i }: { page: string; i: number }) {
           </a>
         ))}
       </nav>
-      <a className="daily" href={"#daily/" + i}>
-        <span>☼</span> 今日の運勢
+      <a
+        className="charm-link"
+        href={target ?? "#discover"}
+        onClick={() => set(false)}
+      >
+        <span aria-hidden="true">✦</span> {target ? "MY CHARM" : "DISCOVER"}
       </a>
     </header>
   );
@@ -125,13 +133,18 @@ function Collection({ preview = false }) {
     </section>
   );
 }
-function Discover() {
+function Discover({ remember }: { remember: (url: string) => void }) {
   const now = new Date();
   const [error, set] = useState("");
   return (
     <section className="discover">
       <Moon />
       <h1>Discover Your Magic</h1>
+      {Preview && (
+        <a className="underline underline-offset-4" href="#charms">
+          開発用　✦　27種のチャームで試算する
+        </a>
+      )}
       <p>生年月日から、あなたの魔法の道具を見つけましょう。</p>
       <form
         autoComplete="off"
@@ -146,7 +159,9 @@ function Discover() {
             set("今日までの実在する日付を選んでください。");
             return;
           }
-          location.hash = "result/" + ((y + m + d) % objects.length);
+          const url = "#result/" + ((y + m + d) % objects.length);
+          remember(url);
+          location.hash = url;
         }}
       >
         <fieldset>
@@ -176,7 +191,16 @@ function Discover() {
     </section>
   );
 }
-function Reading({ i, page }: { i: number; page: string }) {
+function Reading({
+  i,
+  page,
+  personal,
+}: {
+  i: number;
+  page: Section;
+  personal: boolean;
+}) {
+  const [item, primary, secondary, swatch, accent] = outfits[i];
   const [name, jp, symbol, bio, ...day] = objects[i];
   const theme = themes[i],
     isMonth = page === "monthly",
@@ -193,15 +217,13 @@ function Reading({ i, page }: { i: number; page: string }) {
       style={theme.style as CSSProperties}
     >
       <div className="edition">
-        {fortune
-          ? isMonth
-            ? "Monthly Magic"
-            : "Daily Magic"
-          : page === "result"
-            ? "Your Magical Object"
-            : "The Collection"}
+        {personal ? "My Charm" : "The Collection"}
         <p>デザイン確認用のサンプルです</p>
       </div>
+      <CharmTabs
+        active={page}
+        base={"#" + (personal ? "result" : "object") + "/" + i}
+      />
       <div className="spread">
         <div className="plate">
           <ObjectArt i={i} />
@@ -211,7 +233,23 @@ function Reading({ i, page }: { i: number; page: string }) {
             Nº {String(i + 1).padStart(2, "0")} ✦ {jp}・{symbol}
           </div>
           <h1>{name}</h1>
-          {fortune ? (
+          {page === "outfit" ? (
+            <>
+              <p>{date}</p>
+              <h2>{item}</h2>
+              <p>{day[4]}</p>
+              <div className="swatches">
+                <span>
+                  <i style={{ background: swatch }} />
+                  {primary}
+                </span>
+                <span>
+                  <i style={{ background: accent }} />
+                  {secondary}
+                </span>
+              </div>
+            </>
+          ) : fortune ? (
             <>
               <p>{date}</p>
               <h2>{title}</h2>
@@ -225,17 +263,6 @@ function Reading({ i, page }: { i: number; page: string }) {
           ) : (
             <p>{bio}</p>
           )}
-          <div className="links">
-            {["object", "daily", "monthly"].map(
-              (route, n) =>
-                (fortune || n > 0) &&
-                route !== page && (
-                  <a key={route} href={"#" + route + "/" + i}>
-                    {["道具の性格", "今日の運勢", "今月の運勢"][n]} →
-                  </a>
-                ),
-            )}
-          </div>
         </article>
       </div>
       <div className="back">
@@ -282,18 +309,42 @@ function Info({ about }: { about: boolean }) {
     </section>
   );
 }
+function lastCharm() {
+  try {
+    const url = sessionStorage.getItem("ayanty.charm");
+    if (url && /^#result\/\d+$/.test(url) && objects[Number(url.split("/")[1])])
+      return url;
+  } catch {
+    /* Storage can be disabled. */
+  }
+  return null;
+}
 function App() {
-  const [hash, set] = useState(location.hash),
-    [selected, choose] = useState(0);
-  const [page, id] = hash.slice(1).split("/");
-  const i = objects[Number(id)] ? Number(id) : selected;
+  const [target, setTarget] = useState(lastCharm);
+  function remember(url: string) {
+    setTarget(url);
+    try {
+      sessionStorage.setItem("ayanty.charm", url);
+    } catch {
+      /* Retain only in memory. */
+    }
+  }
+  const [trial, setTrial] = useState({ id: 2, date: "2027-07-05" });
+
+  const [hash, set] = useState(location.hash);
+  const [page, id, tab] = hash.slice(1).split("/");
+  const i = objects[Number(id)] ? Number(id) : 0;
+  const route = page === "result" || page === "object" ? tab : page;
+  const section =
+    route === "monthly" || route === "daily" || route === "outfit"
+      ? route
+      : "witch";
   useEffect(() => {
     const change = () => set(location.hash);
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
   }, []);
   useEffect(() => {
-    choose(i);
     window.scrollTo(0, 0);
     if (hash) document.querySelector("main")?.focus({ preventScroll: true });
     document.title =
@@ -302,16 +353,32 @@ function App() {
   }, [hash, i]);
   return (
     <>
-      <Header key={hash} page={page || "home"} i={i} />
+      <Header
+        key={hash}
+        page={page === "object" ? "collection" : page || "home"}
+        target={target}
+      />
       <main key={"view" + hash} tabIndex={-1}>
-        {page === "discover" ? (
-          <Discover />
+        {page === "charms" && Preview ? (
+          <Suspense fallback={<p>読み込み中…</p>}>
+            <Preview
+              key={trial.id + trial.date}
+              initial={trial}
+              onChoose={(id, date) => {
+                setTrial({ id, date });
+                setTarget("#charms/mine");
+                location.hash = "charms/mine";
+              }}
+            />
+          </Suspense>
+        ) : page === "discover" ? (
+          <Discover remember={remember} />
         ) : page === "collection" ? (
           <Collection />
         ) : page === "mandala" || page === "about" ? (
           <Info about={page === "about"} />
         ) : ["daily", "monthly", "object", "result"].includes(page) ? (
-          <Reading i={i} page={page} />
+          <Reading i={i} page={section} personal={page === "result"} />
         ) : (
           <Home />
         )}
