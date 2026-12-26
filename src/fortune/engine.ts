@@ -1,4 +1,13 @@
 import { charms } from "./charms.ts";
+import months from "./lunar-months.json" with { type: "json" };
+import {
+  people,
+  wishes,
+  readings,
+  outfits,
+  dailyExamples,
+  monthlyExamples,
+} from "./texts.ts";
 
 const mod = (x: number, n: number) => ((x % n) + n) % n;
 const starts = [22, 24, 26, 1, 3, 5, 8, 11, 13, 15, 18, 20];
@@ -42,66 +51,30 @@ export function ordinal(date: string) {
   return time / 86400000;
 }
 const iso = (n: number) => new Date(n * 86400000).toISOString().slice(0, 10);
-// p.12: consecutive lunar month starts, with an exclusive upper bound.
-const bounds = [
-  "2026-12-09",
-  "2027-01-08",
-  "2027-02-07",
-  "2027-03-08",
-  "2027-04-07",
-  "2027-05-06",
-  "2027-06-05",
-  "2027-07-04",
-  "2027-08-02",
-  "2027-09-01",
-  "2027-09-30",
-  "2027-10-29",
-  "2027-11-28",
-  "2027-12-28",
-  "2028-01-27",
-].map(ordinal);
+
+export const range = { from: "1900-01-01", to: "2100-12-31" };
+const table = (months as [string, number, number, number][]).map(
+  ([start, lunarYear, month, leap]) => ({
+    start: ordinal(start),
+    lunarYear,
+    month,
+    isLeapMonth: leap === 1,
+  }),
+);
 export function lookup(date: string) {
   const L = ordinal(date);
-  const i = bounds.findIndex((x) => x > L) - 1;
-  if (i < 0) throw new RangeError("試作用の暦の範囲外です。");
+  if (date < range.from || date > range.to)
+    throw new RangeError("対応している日付は1900年から2100年までです。");
+  const i = table.findLastIndex((x) => x.start <= L);
+  const { start, ...lunar } = table[i];
   return {
-    lunarYear: i < 2 ? 2026 : 2027,
-    month: mod(i - 2, 12) + 1,
-    day: L - bounds[i] + 1,
-    isLeapMonth: false,
-    start: iso(bounds[i]),
-    end: iso(bounds[i + 1] - 1),
+    ...lunar,
+    day: L - start + 1,
+    start: iso(start),
+    end: iso(table[i + 1].start - 1),
   };
 }
-const actions = [
-  "好きなものを三つ書いて、今いちばん気になるものに丸を。",
-  "気に入っている一枚を、誰かに見せてみて。",
-  "机の上から使わない道具を一つしまって。",
-  "落ち着いて作業できる場所を一つ整えて。",
-  "気になる一角だけを切り取って、信頼する一人に見せてみて。",
-  "小さな作品に名前をつけて仕上げて。",
-  "いつもの手順を一つ省いて試してみて。",
-  "友人と最近の発見を一つずつ交換して。",
-  "身近な人に短いお礼の手紙を。",
-  "手帳をめくって、何度も書いた言葉を探して。",
-  "昔のスケッチに一色だけ足してみて。",
-  "疲れを感じた場面を書き出し、休む合図を決めて。",
-  "好きになるきっかけをくれた一作に触れて。",
-  "前に諦めたことを、道具を替えてもう一度。",
-  "途中で閉じたノートに最後の一行を。",
-  "もう必要のない習慣を一つ休んでみて。",
-  "懐かしい人に、思い出の写真を一枚送って。",
-  "大事な贈り物を手に取って、もらった日を思い出して。",
-  "まだ言葉にならない思いつきを、形だけ描いて。",
-  "街で目を引いた色を一つ記録して。",
-  "来週の予定に何も決めない時間を残して。",
-  "次に使う道具を手の届く場所に。",
-  "初めての素材を少しだけ試して。",
-  "完成した作品を置きたい場所を描いて。",
-  "将来の計画に別の結末を一つ書き足して。",
-  "一緒に作りたい人への招待文を下書きして。",
-  "大事な人と次に会う日の楽しみを一つ決めて。",
-];
+
 const meanings = [
   "自分の声に戻る",
   "いまの魅力を見せる",
@@ -134,25 +107,23 @@ const meanings = [
 export function position(d: number) {
   if (!Number.isInteger(d) || d < 0 || d > 26)
     throw new RangeError("距離が範囲外です。");
-  const zone = Math.floor(d / 9);
   return {
     d,
     theme: "命栄衰安危成壊友親業栄衰安危成壊友親胎栄衰安危成壊友親"[d],
-    period: ["現在", "過去", "未来"][zone],
+    period: ["現在", "過去", "未来"][Math.floor(d / 9)],
     meaning: meanings[d],
-    action: actions[d],
   };
 }
-const moons = {
-  新月: ["潜在能力", "黒・群青・紫", "ポーチ", "万年筆"],
-  三日月: ["発見", "ミント・黄・ライム", "スニーカー", "カメラ"],
-  上弦: ["突破", "黒・朱赤・金", "ベルト", "ブーツ"],
-  十三夜: ["洗練", "ベージュ・白・淡い金", "スカーフ", "腕時計"],
-  満月: ["充足", "アイボリー・金・赤", "ピアス", "花束"],
-  十六夜: ["慈愛", "桃色・生成り・ピンク", "ニット", "ハンカチ"],
-  更待月: ["余韻", "モーヴ・ワイン・琥珀", "香水", "キャンドル"],
-  下弦: ["選別", "紺・深緑・グレー", "財布", "櫛"],
-  有明月: ["想像力", "水色・藤色・銀", "色鉛筆", "ガラスの小物"],
+const motives: Record<string, string> = {
+  新月: "潜在能力",
+  三日月: "発見",
+  上弦: "突破",
+  十三夜: "洗練",
+  満月: "充足",
+  十六夜: "慈愛",
+  更待月: "余韻",
+  下弦: "選別",
+  有明月: "想像力",
 };
 export function calculate(S: number, t: Lunar) {
   if (!Number.isInteger(S) || !charms[S])
@@ -178,7 +149,32 @@ export function read(S: number, date: string) {
   const lunar = lookup(date),
     c = calculate(S, lunar);
   const moon = charms[c.T].moon;
-  const [, colors, ...items] = moons[moon];
-  const item = items[mod(ordinal(date) + S, items.length)];
-  return { ...c, lunar, motive: moons[charms[S].moon][0], moon, colors, item };
+  const sets = outfits[moon];
+  const [main, sub, accent, item, phrase] =
+    sets[mod(ordinal(date) + S, sets.length)];
+  const [, , habit, heart] = people[S];
+  const wish = wishes[charms[S].moon];
+  const [dayPull, dayTurn, dayMagic] = readings[c.Dd];
+  const [monthPull, monthTurn, , monthMagic] = readings[c.Dm];
+  const dailyText = dailyExamples[S + "/" + c.Dd] ?? [
+    habit + wish,
+    `${heart}。けれど、${dayPull}。${dayTurn}`,
+    dayMagic,
+  ];
+  const monthlyText = monthlyExamples[S + "/" + c.Dm] ?? [
+    `${people[c.Y][4]}が増える年。${habit}${wish}`,
+    `${heart}。けれど、${monthPull}。${monthTurn}`,
+    (c.hidden
+      ? "隠された月は、振り返りの時間。新しく始めるより、眠っていたものを仕上げ直すつもりで。"
+      : "") + monthMagic,
+  ];
+  return {
+    ...c,
+    lunar,
+    motive: motives[charms[S].moon],
+    moon,
+    dailyText,
+    monthlyText,
+    outfit: { main, sub, accent, item, phrase },
+  };
 }

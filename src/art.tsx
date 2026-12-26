@@ -1,4 +1,4 @@
-import { themes } from "./themes";
+import { charms } from "./fortune/charms";
 export const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 export function Star({
   x = 0,
@@ -88,113 +88,34 @@ export function Portrait() {
     </div>
   );
 }
-const gold = "#edb856",
-  pale = "#fff0c1",
-  dark = "#191c2d";
-const blades = [-1, 1].map((n) => (
-  <g key={n} transform={`scale(${n} 1)`}>
-    <path d="M-18 44L32 -73Q39-47 6 7L-12 49Z" fill={pale} />
-    <ellipse
-      cx="-20"
-      cy="51"
-      rx="13"
-      ry="20"
-      transform="rotate(25 -20 51)"
-      stroke={gold}
-      strokeWidth="6"
-      fill="none"
-    />
-  </g>
-));
-const art: Record<string, React.ReactNode> = {
-  mirror: (
-    <>
-      <path d="M-7 18H7L4 54Q14 76 0 76T-4 54Z" />
-      <ellipse cy="-19" rx="42" ry="54" />
-      <ellipse cy="-19" rx="36" ry="48" fill="#89b8b3" />
-      <path
-        d="M-32-8 -2-65Q13-66 21-56L-20 18ZM-14 22 26-51 30-43-7 25"
-        fill={pale}
-        stroke="none"
-      />
-      <Star y={-18} r={16} />
-    </>
-  ),
-  lipstick: (
-    <>
-      <path fill="#d42a25" d="M-15-25V-71Q-12-86 15-55V-25Z" />
-      <path d="M-18-31H18V5H-18Z" />
-      <path fill={dark} stroke={gold} d="M-22 0H22V73H-22Z" />
-      <path d="M-22 4H22V13H-22ZM-22 61H22V69H-22Z" />
-      <Star y={37} r={13} />
-      <path stroke={pale} strokeWidth="4" d="M-9-59V-35M-9-28V-4" />
-    </>
-  ),
-  perfume: (
-    <>
-      <path d="M-14-44 -32-63 -23-74H23L32-63 14-44Z" />
-      <path fill={pale} d="M-13-72H13L0-43Z" />
-      <path d="M-17-45H17V-28H-17Z" />
-      <path fill="#de4820" d="M-18-30H18L57-4 42 61H-42L-57-4Z" />
-      <path d="M-18-30 -32-4 -24 56H24L32-4 18-30ZM-56-4H56L39 3H-39Z" />
-      <circle cy="20" r="20" fill={dark} />
-      <Star y={20} r={15} />
-    </>
-  ),
-  comb: (
-    <>
-      {range(13).map((i) => (
-        <path
-          key={i}
-          d="M-4 0H4L2 65H-2Z"
-          transform={`rotate(${(i - 6) * 6})`}
-        />
-      ))}
-      <path d="M-65 1Q-65-38-33-34Q-26-56 0-61Q26-56 33-34Q65-38 65 1Z" />
-      {range(9).map((i) => (
-        <path key={i} d="M0 0V-45" transform={`rotate(${(i - 4) * 17})`} />
-      ))}
-      <circle r="12" fill="#80396c" />
-    </>
-  ),
-  key: (
-    <>
-      <path d="M-6-30H6V38H28V49H19V58H28V69H-6Z" />
-      {[-1, 0, 1].map((i) => (
-        <circle
-          key={i}
-          cx={i * 19}
-          cy={i ? -39 : -57}
-          r="17"
-          stroke={gold}
-          strokeWidth="9"
-          fill="none"
-        />
-      ))}
-      <path d="M-13-19H13V-10H-13Z" />
-      <Star y={-39} r={12} />
-    </>
-  ),
-  scissors: (
-    <>
-      {blades}
-      <circle r="6" />
-    </>
-  ),
-};
-export function ObjectArt({ i }: { i: number }) {
+// artwork/64 のドット絵。ファイル名の先頭2桁がチャーム番号。
+const files = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>("../artwork/64/*.png", {
+      eager: true,
+      query: "?url",
+      import: "default",
+    }),
+  ).map(([path, url]) => [path.split("/").pop()!.slice(0, 2), url]),
+);
+export function ObjectArt({
+  no,
+  ...box
+}: {
+  no: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+}) {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="-85 -85 170 170"
-      fill={gold}
-      stroke={dark}
-      strokeWidth="2"
-      color={pale}
-    >
-      <g transform={`rotate(${[20, -18, 0, 15, 32, -24][i] ?? 0})`}>
-        {art[themes[i].art]}
-      </g>
+    <svg {...box} aria-hidden="true" viewBox="0 0 64 64">
+      <image
+        href={files[no]}
+        width="64"
+        height="64"
+        style={{ imageRendering: "pixelated" }}
+      />
     </svg>
   );
 }
@@ -203,32 +124,20 @@ export function Mandala() {
     <svg
       className="wheel"
       role="img"
-      aria-label="三つの頂点、九つの星、二十七の月の宿を巡る六つの道具"
+      aria-label="三つの頂点と九つの星を囲む二十七の宿とチャーム"
       viewBox="-210 -210 420 420"
     >
-      {[49, 104, 143, 150, 189, 196].map((r) => (
+      {[49, 104, 143, 150, 196, 207].map((r) => (
         <circle key={r} r={r} fill="none" stroke="currentColor" />
       ))}
-      {range(27).map((i) => (
-        <g key={i} transform={`rotate(${(i * 360) / 27})`}>
-          <path
-            stroke="currentColor"
-            fill="none"
-            d="M-18-149 0-189 18-149M0-143V-104"
-          />
-          <Star y={-163} r={i % 3 ? 5 : 10} />
+      {charms.map((c, i) => (
+        <g key={c.id} transform={`rotate(${(i * 360) / 27})`}>
+          <ObjectArt no={c.no} x={-19} y={-192} width={38} height={38} />
+          <path stroke="currentColor" d="M0-143V-104" />
           {i % 3 === 0 && <Star y={-124} r={14} />}
           {i % 9 === 0 && (
             <path stroke="currentColor" d="M0-105 91 52H-91Z" fill="none" />
           )}
-        </g>
-      ))}
-      {range(6).map((i) => (
-        <g
-          key={i}
-          transform={`rotate(${i * 60 + 30}) translate(0 -78) rotate(${-i * 60 - 30}) translate(-23 -23) scale(.11)`}
-        >
-          <ObjectArt i={i} />
         </g>
       ))}
       <g transform="translate(-33 -33) scale(1.65)">

@@ -31,29 +31,29 @@ try {
     await p.locator("form button").click();
     await p.waitForSelector(".reading");
     const mine = await p.locator(".charm-link").getAttribute("href");
-    assert.equal(mine, "#result/3");
+    assert.match(mine, /^#result\/\d\d$/);
     assert.equal(await p.locator("header nav a").count(), 4);
-    await p.getByText("今日の運勢", { exact: true }).click();
-    await p.waitForSelector(".tip");
+    await p.getByText("結果の理由").waitFor();
     await p.getByText("今月の運勢", { exact: true }).click();
-    await p.waitForURL("**/#result/3/monthly");
+    await p.waitForURL("**/" + mine + "/monthly");
     await p.getByText("今日の装い", { exact: true }).click();
     await p.waitForSelector(".swatches");
-    await p.goto(url + "#object/0");
-    await p.waitForSelector(".oval");
+    await p.goto(url + "#object/10/daily");
+    await p.locator(".when input").fill("2027-07-05");
+    await p.getByText("信頼する一人に送って", { exact: false }).waitFor();
     await p.reload();
     await p.getByText("MY CHARM", { exact: false }).first().click();
-    await p.waitForURL("**/#result/3");
-    await p.waitForSelector(".waves");
-    assert.equal(
-      await p.locator(".charm-tabs [aria-current]").innerText(),
-      "私の魔女",
-    );
+    await p.waitForURL("**/" + mine);
+    await p
+      .locator(".charm-tabs [aria-current]", { hasText: "私の魔女" })
+      .waitFor();
     for (const path of [
       "collection",
       "mandala",
       "about",
-      ...Array.from({ length: 6 }, (_, i) => "object/" + i),
+      ...["01", "10", "27"].flatMap((no) =>
+        ["", "/daily", "/monthly", "/outfit"].map((t) => "object/" + no + t),
+      ),
     ]) {
       await p.goto(url + "#" + path);
       await p.waitForTimeout(80);
@@ -65,15 +65,15 @@ try {
         errors.push([width, path]);
       if (
         width === 1440 &&
-        ["object/2", "mandala", "collection"].includes(path)
+        ["object/10/daily", "mandala", "collection"].includes(path)
       )
         await p.screenshot({
-          path: "/private/tmp/ayanty" + path.replace("/", "") + ".jpg",
+          path: "/private/tmp/ayanty" + path.replaceAll("/", "") + ".jpg",
         });
     }
   }
   await p.reload();
-  await p.waitForSelector(".cross");
+  await p.waitForSelector(".reading");
   await p.locator(".menu").focus();
   await p.keyboard.press("Enter");
   await p.keyboard.press("Tab");

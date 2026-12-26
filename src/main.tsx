@@ -1,19 +1,27 @@
-import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/limelight/latin.css";
 import "@fontsource/bodoni-moda/latin-400-italic.css";
 import "@fontsource/bodoni-moda/latin-700.css";
 import "@fontsource/josefin-sans/latin-600.css";
 import "@fontsource/josefin-sans/latin-600-italic.css";
-import { objects, monthly, outfits } from "./data";
-import { themes } from "./themes";
+import { themes, swatches } from "./themes";
 import { Moon, Portrait, ObjectArt, Mandala, range } from "./art";
+import { charms } from "./fortune/charms";
+import { people } from "./fortune/texts";
+import { host, lookup, read } from "./fortune/engine";
 import "./style.css";
 import { CharmTabs, type Section } from "./CharmTabs";
 
-const Preview = import.meta.env.DEV
-  ? lazy(() => import("./fortune/Preview"))
-  : null;
+const ordered = [...charms].sort((a, b) => Number(a.no) - Number(b.no));
+const byNo = (no: string) => ordered.find((c) => c.no === no);
+function localDate() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+}
+const dots = (date: string) => date.replaceAll("-", ".");
 const pages = ["Home", "Collection", "Mandala", "About"];
 function Header({ page, target }: { page: string; target: string | null }) {
   const [open, set] = useState(false);
@@ -59,7 +67,7 @@ function Header({ page, target }: { page: string; target: string | null }) {
 }
 function CTA({
   to = "discover",
-  children = "あなたの道具を見つける",
+  children = "あなたのチャームを見つける",
 }: {
   to?: string;
   children?: string;
@@ -102,66 +110,81 @@ function Home() {
     </>
   );
 }
+function Shelf({ items }: { items: typeof ordered }) {
+  return (
+    <div className="shelf">
+      {items.map((c) => (
+        <a
+          key={c.no}
+          href={"#object/" + c.no}
+          style={themes[c.moon].style as CSSProperties}
+        >
+          <small>Nº {c.no}</small>
+          <ObjectArt no={c.no} />
+          <div>{people[c.id][0]}</div>
+          {c.name}
+        </a>
+      ))}
+    </div>
+  );
+}
 function Collection({ preview = false }) {
   const Heading = preview ? "h2" : "h1";
   return (
     <section className={"catalog " + (preview ? "preview" : "full")}>
       <Heading className="ornament">The Collection</Heading>
-      <p>魔法の道具たち</p>
-      <div className="shelf">
-        {objects.map(([name, jp], i) => (
-          <a
-            key={name}
-            href={"#object/" + i}
-            style={themes[i].style as CSSProperties}
-          >
-            <small>Nº {String(i + 1).padStart(2, "0")}</small>
-            <ObjectArt i={i} />
-            <div>{name}</div>
-            {jp}
-          </a>
-        ))}
-      </div>
+      <p>27の魔法の道具</p>
       {preview ? (
-        <CTA to="collection">コレクションを見る</CTA>
+        <>
+          <Shelf items={ordered.slice(0, 6)} />
+          <CTA to="collection">27チャームを見る</CTA>
+        </>
       ) : (
         <>
-          <p>全27種のうち、6種を先行展示中</p>
+          {["Glamour", "Secrets", "Alchemy"].map((title, i) => (
+            <div key={title}>
+              <h2>{title}</h2>
+              <Shelf items={ordered.slice(i * 9, i * 9 + 9)} />
+            </div>
+          ))}
           <CTA />
         </>
       )}
     </section>
   );
 }
-function Discover({ remember }: { remember: (url: string) => void }) {
-  const now = new Date();
+function Discover({
+  today,
+  remember,
+}: {
+  today: string;
+  remember: (url: string) => void;
+}) {
   const [error, set] = useState("");
+  const year = Number(today.slice(0, 4));
   return (
     <section className="discover">
       <Moon />
       <h1>Discover Your Magic</h1>
-      {Preview && (
-        <a className="underline underline-offset-4" href="#charms">
-          開発用　✦　27種のチャームで試算する
-        </a>
-      )}
-      <p>生年月日から、あなたの魔法の道具を見つけましょう。</p>
+      <p>生年月日から、あなたの本命のチャームを見つけましょう。</p>
       <form
         autoComplete="off"
         onSubmit={(e) => {
           e.preventDefault();
-          const [y, m, d] = Array.from(
+          const date = Array.from(
             e.currentTarget.querySelectorAll("select"),
-            (el) => +el.value,
-          );
-          const date = new Date(y, m - 1, d);
-          if (date.getMonth() !== m - 1 || date > now) {
+            (el) => el.value.padStart(2, "0"),
+          ).join("-");
+          let url;
+          try {
+            if (date > today) throw new RangeError();
+            url = "#result/" + charms[host(lookup(date))].no;
+          } catch {
             set("今日までの実在する日付を選んでください。");
             return;
           }
-          const url = "#result/" + ((y + m + d) % objects.length);
           remember(url);
-          location.hash = url;
+          location.hash = url + "/daily";
         }}
       >
         <fieldset>
@@ -172,8 +195,8 @@ function Discover({ remember }: { remember: (url: string) => void }) {
                 <option value="" disabled>
                   {["YYYY", "MM", "DD"][i]}
                 </option>
-                {range([130, 12, 31][i]).map((n) => (
-                  <option key={n}>{i ? n + 1 : now.getFullYear() - n}</option>
+                {range([year - 1899, 12, 31][i]).map((n) => (
+                  <option key={n}>{i ? n + 1 : year - n}</option>
                 ))}
               </select>
               {unit}
@@ -184,7 +207,7 @@ function Discover({ remember }: { remember: (url: string) => void }) {
         <button className="cta">✦　診断する　⟶</button>
       </form>
       <p>
-        デザイン確認用のサンプル診断です。
+        生年月日を旧暦に直し、二十七宿から本命を選びます。
         <br />
         生年月日は保存・送信されません。
       </p>
@@ -192,25 +215,28 @@ function Discover({ remember }: { remember: (url: string) => void }) {
   );
 }
 function Reading({
-  i,
+  c,
   page,
   personal,
+  date,
+  onDate,
+  onChoose,
 }: {
-  i: number;
+  c: (typeof charms)[number];
   page: Section;
   personal: boolean;
+  date: string;
+  onDate: (date: string) => void;
+  onChoose: (url: string) => void;
 }) {
-  const [item, primary, secondary, swatch, accent] = outfits[i];
-  const [name, jp, symbol, bio, ...day] = objects[i];
-  const theme = themes[i],
-    isMonth = page === "monthly",
-    fortune = isMonth || page === "daily";
-  const [title, intro, ...tips] = isMonth ? monthly[i] : day;
-  const date = new Date().toLocaleDateString("ja-JP", {
-    year: "numeric",
-    month: "long",
-    day: isMonth ? undefined : "numeric",
-  });
+  const [name, bio] = people[c.id];
+  const theme = themes[c.moon],
+    month = page === "monthly",
+    r = read(c.id, date),
+    now = month ? r.monthly : r.daily,
+    { outfit } = r;
+  const period = `${dots(r.lunar.start)} 〜 ${dots(r.lunar.end)}`;
+  const base = "#" + (personal ? "result" : "object") + "/" + c.no;
   return (
     <section
       className={"reading " + theme.layout}
@@ -218,50 +244,87 @@ function Reading({
     >
       <div className="edition">
         {personal ? "My Charm" : "The Collection"}
-        <p>デザイン確認用のサンプルです</p>
+        <p>文章は仮原稿です</p>
       </div>
-      <CharmTabs
-        active={page}
-        base={"#" + (personal ? "result" : "object") + "/" + i}
-      />
+      <CharmTabs active={page} base={base} />
       <div className="spread">
         <div className="plate">
-          <ObjectArt i={i} />
+          <ObjectArt no={c.no} />
         </div>
-        <article>
+        <article aria-live="polite">
           <div className="ornament">
-            Nº {String(i + 1).padStart(2, "0")} ✦ {jp}・{symbol}
+            Nº {c.no} ✦ {c.name}・{c.persona}
           </div>
           <h1>{name}</h1>
-          {page === "outfit" ? (
+          {page === "witch" ? (
             <>
-              <p>{date}</p>
-              <h2>{item}</h2>
-              <p>{day[4]}</p>
-              <div className="swatches">
-                <span>
-                  <i style={{ background: swatch }} />
-                  {primary}
-                </span>
-                <span>
-                  <i style={{ background: accent }} />
-                  {secondary}
-                </span>
+              <p>{bio}</p>
+              <p>
+                {c.host}　✦　{c.moon}　✦　本命の月が象徴するものは「{r.motive}
+                」。
+              </p>
+              <div className="tip">
+                <b>今月</b> {r.monthly.theme}・{r.monthly.period}　
+                <b>今日</b> {r.daily.theme}・{r.daily.period}
               </div>
-            </>
-          ) : fortune ? (
-            <>
-              <p>{date}</p>
-              <h2>{title}</h2>
-              <p>{intro}</p>
-              {tips.map((tip, n) => (
-                <div className="tip" key={n}>
-                  <b>{["制作・仕事", "対人・恋愛", "身支度"][n]}</b> {tip}
-                </div>
-              ))}
+              <button className="cta" onClick={() => onChoose("#result/" + c.no)}>
+                ✦　MY CHARM に設定
+              </button>
             </>
           ) : (
-            <p>{bio}</p>
+            <>
+              <label className="when">
+                占う日
+                <input
+                  type="date"
+                  min="1900-01-01"
+                  max="2100-12-31"
+                  value={date}
+                  onChange={(e) => onDate(e.target.value)}
+                />
+              </label>
+              {page !== "outfit" && (
+                <>
+                  <p>{month ? period : dots(date)}</p>
+                  <b>
+                    {now.theme}・{now.period}
+                  </b>
+                  <h2>{now.meaning}</h2>
+                  {(month ? r.monthlyText : r.dailyText).map((text) => (
+                    <p key={text}>{text}</p>
+                  ))}
+                </>
+              )}
+              {page !== "monthly" && (
+                <div className="outfit">
+                  <b>
+                    {r.moon}の装い　✦　{charms[r.T].name}の日
+                  </b>
+                  <p>{outfit.phrase}</p>
+                  <div className="swatches">
+                    {[outfit.main, outfit.sub, outfit.accent].map((color) => (
+                      <span key={color}>
+                        <i style={{ background: swatches[color] }} />
+                        {color}
+                      </span>
+                    ))}
+                  </div>
+                  <p>品物　{outfit.item}</p>
+                </div>
+              )}
+              <details>
+                <summary>結果の理由</summary>
+                旧暦 {r.lunar.lunarYear}年{r.lunar.isLeapMonth ? "閏" : ""}
+                {r.lunar.month}月{r.lunar.day}日
+                {(["S", "Y", "M", "T"] as const).map((k, i) => (
+                  <div key={k}>
+                    {["本命", "年", "月", "日"][i]}　{charms[r[k]].host}　
+                    {charms[r[k]].name}
+                  </div>
+                ))}
+                月の距離 {r.Dm}　／　日の距離 {r.Dd}
+              </details>
+            </>
           )}
         </article>
       </div>
@@ -291,7 +354,7 @@ function Info({ about }: { about: boolean }) {
               の奥には、魔女のドレッサーがあります。鏡に向かい、口紅を選び、香水をまとう。自分の姿を自分で決める、その小さな魔法を私たちは大切にしています。
             </p>
             <p>
-              宿曜占星術の二十七宿に着想を得て、月の宿を身近な道具へと置き換えた創作占いです。今は六つの道具を、サンプルの物語とともにご覧いただけます。
+              宿曜占星術の二十七宿に着想を得て、月の宿を身近な道具へと置き換えた創作占いです。二十七の道具それぞれに、今日と今月の物語があります。
             </p>
             <CTA />
           </>
@@ -299,9 +362,8 @@ function Info({ about }: { about: boolean }) {
           <>
             <h2>星曼荼羅　✦　3・9・27</h2>
             <p>
-              三角形を囲む九つの星。その外側には、月が巡る二十七の宿。内側に浮かぶ道具とともに、月と星のリズムを描きました。
+              三角形を囲む九つの星。その外側を、二十七の宿に対応する道具が宿の順に巡ります。
             </p>
-            <p>道具の配置はイメージです。正式な宿との対応は未定です。</p>
             <CTA to="collection">道具を見に行く</CTA>
           </>
         )}
@@ -312,8 +374,7 @@ function Info({ about }: { about: boolean }) {
 function lastCharm() {
   try {
     const url = sessionStorage.getItem("ayanty.charm");
-    if (url && /^#result\/\d+$/.test(url) && objects[Number(url.split("/")[1])])
-      return url;
+    if (url && byNo(url.replace("#result/", ""))) return url;
   } catch {
     /* Storage can be disabled. */
   }
@@ -329,16 +390,19 @@ function App() {
       /* Retain only in memory. */
     }
   }
-  const [trial, setTrial] = useState({ id: 2, date: "2027-07-05" });
+  // 「今日」は閲覧地の午前0時で切り替える。
+  const [today, setToday] = useState(localDate);
+  useEffect(() => {
+    const timer = setInterval(() => setToday(localDate()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const [picked, setPicked] = useState("");
 
   const [hash, set] = useState(location.hash);
-  const [page, id, tab] = hash.slice(1).split("/");
-  const i = objects[Number(id)] ? Number(id) : 0;
-  const route = page === "result" || page === "object" ? tab : page;
+  const [page, no, tab] = hash.slice(1).split("/");
+  const c = byNo(no) ?? ordered[0];
   const section =
-    route === "monthly" || route === "daily" || route === "outfit"
-      ? route
-      : "witch";
+    tab === "monthly" || tab === "daily" || tab === "outfit" ? tab : "witch";
   useEffect(() => {
     const change = () => set(location.hash);
     window.addEventListener("hashchange", change);
@@ -350,7 +414,7 @@ function App() {
     document.title =
       (document.querySelector("h1")?.innerText.replaceAll("\n", " ") ||
         "Vanity") + " — AYANTY";
-  }, [hash, i]);
+  }, [hash]);
   return (
     <>
       <Header
@@ -359,26 +423,24 @@ function App() {
         target={target}
       />
       <main key={"view" + hash} tabIndex={-1}>
-        {page === "charms" && Preview ? (
-          <Suspense fallback={<p>読み込み中…</p>}>
-            <Preview
-              key={trial.id + trial.date}
-              initial={trial}
-              onChoose={(id, date) => {
-                setTrial({ id, date });
-                setTarget("#charms/mine");
-                location.hash = "charms/mine";
-              }}
-            />
-          </Suspense>
-        ) : page === "discover" ? (
-          <Discover remember={remember} />
+        {page === "discover" ? (
+          <Discover today={today} remember={remember} />
         ) : page === "collection" ? (
           <Collection />
         ) : page === "mandala" || page === "about" ? (
           <Info about={page === "about"} />
-        ) : ["daily", "monthly", "object", "result"].includes(page) ? (
-          <Reading i={i} page={section} personal={page === "result"} />
+        ) : page === "object" || page === "result" ? (
+          <Reading
+            c={c}
+            page={section}
+            personal={page === "result"}
+            date={picked || today}
+            onDate={setPicked}
+            onChoose={(url) => {
+              remember(url);
+              location.hash = url + "/daily";
+            }}
+          />
         ) : (
           <Home />
         )}

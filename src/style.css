@@ -570,6 +570,42 @@ form .cta:hover,
 .oval .swatches {
   justify-content: center;
 }
+.full h2 {
+  color: var(--gold);
+  font-size: clamp(24px, 3vw, 40px);
+  margin-top: 40px;
+}
+.full .shelf {
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 900px;
+  row-gap: 28px;
+  margin-block: 20px;
+}
+.full .shelf a:nth-child(3n) {
+  border-right: 1px solid #af9259;
+}
+.full .shelf svg {
+  max-width: 180px;
+}
+.when input {
+  margin-left: 8px;
+  padding: 6px;
+  background: var(--cream);
+  color: var(--navy);
+  font: 16px serif;
+}
+.outfit {
+  border-block: 1px solid var(--accent);
+  padding: 12px 0;
+  margin: 20px 0;
+}
+.reading details {
+  font-size: 14px;
+  line-height: 1.9;
+}
+.reading summary {
+  cursor: pointer;
+}
 .swatches i {
   width: 28px;
   height: 28px;

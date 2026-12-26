@@ -38,7 +38,7 @@ test("p.10 本命・象徴の月・装い・月運の期間", () => {
       r.monthly.theme,
       r.daily.theme,
       r.moon,
-      r.item,
+      r.outfit.item,
       r.lunar.start,
       r.lunar.end,
     ],
@@ -58,10 +58,22 @@ test("p.11 補足・閏月・斗宿の連続", () => {
 test("暦日と対応範囲", () => {
   assert.equal(ordinal("1970-01-01"), 0);
   assert.throws(() => lookup("2027-02-29"), /実在/);
-  assert.throws(() => lookup("2024-02-29"), /範囲外/);
-  assert.throws(() => lookup("2026-12-08"), /範囲外/);
-  assert.throws(() => lookup("2028-01-27"), /範囲外/);
+  assert.throws(() => lookup("1899-12-31"), /1900年/);
+  assert.throws(() => lookup("2101-01-01"), /1900年/);
   assert.equal(lookup("2028-01-26").day, 30);
+});
+test("旧暦の表: 閏月と旧正月", () => {
+  const at = (date) => {
+    const { lunarYear, month, day, isLeapMonth } = lookup(date);
+    return [lunarYear, month, day, isLeapMonth];
+  };
+  assert.deepEqual(at("2025-07-25"), [2025, 6, 1, true]);
+  assert.deepEqual(at("2027-02-06"), [2026, 12, 30, false]);
+  assert.deepEqual(at("2033-12-22"), [2033, 11, 1, true]);
+  for (let t = Date.UTC(1900, 0, 1); t <= Date.UTC(2100, 11, 31); t += 864e5) {
+    const { day } = lookup(new Date(t).toISOString().slice(0, 10));
+    assert.ok(day >= 1 && day <= 30);
+  }
 });
 test("27宿・九つの月・11テーマ・2027年全日", () => {
   assert.equal(new Set(charms.map((c) => c.no)).size, 27);
@@ -73,7 +85,8 @@ test("27宿・九つの月・11テーマ・2027年全日", () => {
     for (let n = 1; n <= 365; n++) {
       const date = new Date(Date.UTC(2027, 0, n)).toISOString().slice(0, 10);
       const r = read(S, date);
-      assert.ok(r.item && r.daily.action && r.monthly.action);
+      assert.ok(r.outfit.item && r.dailyText.join() && r.monthlyText.join());
+      assert.ok(!/undefined/.test(r.dailyText.join() + r.monthlyText.join()));
       if (r.lunar.day === 1) assert.equal(r.Dm, r.Dd);
       distances.add(r.Dd);
     }
